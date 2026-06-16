@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS // AI Assistant Console</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+  :root{
+    --bg:#070b14;
+    --panel:#0f1830;
+    --border:#1e3a5f;
+    --cyan:#00d4ff;
+    --blue:#3b82f6;
+    --purple:#7c3aed;
+    --green:#22c55e;
+    --text:#e6f1ff;
+    --muted:#7a8aa6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;}
+  a{text-decoration:none;color:inherit;}
+  h1,h2,h3,.logo,.btn,.tag{font-family:'Orbitron',sans-serif;}
+
+  #bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-2;
+    background:radial-gradient(ellipse at 30% 10%, #0c1c3a 0%, var(--bg) 65%);}
+  .grid-overlay{position:fixed;inset:0;z-index:-1;
+    background-image:linear-gradient(rgba(0,212,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.035) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse at 50% 0%, black 30%, transparent 80%);}
+
+  header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    padding:1.1rem 6%;background:rgba(7,11,20,0.75);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);z-index:1000;}
+  .logo{font-size:1.3rem;font-weight:900;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 18px rgba(0,212,255,0.7);}
+  .logo span{color:var(--purple);}
+  nav ul{display:flex;gap:2rem;list-style:none;}
+  nav a{font-weight:600;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+    transition:color .25s;cursor:pointer;position:relative;}
+  nav a::after{content:"";position:absolute;left:0;bottom:-6px;width:0;height:2px;background:var(--cyan);
+    transition:width .3s;box-shadow:0 0 8px var(--cyan);}
+  nav a:hover{color:var(--cyan);} nav a:hover::after{width:100%;}
+
+  .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+    padding:8rem 6% 4rem;position:relative;}
+  .status-badge{display:inline-flex;align-items:center;gap:.6rem;font-size:.75rem;font-weight:700;
+    letter-spacing:2px;color:var(--cyan);border:1px solid rgba(0,212,255,.25);border-radius:30px;
+    padding:.45rem 1.1rem;margin-bottom:1.8rem;background:rgba(0,212,255,.06);
+    opacity:0;animation:fadeUp .8s ease forwards .1s;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);
+    animation:blink 1.5s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+  .hero h1{font-size:clamp(2.8rem,9vw,5.5rem);font-weight:900;letter-spacing:3px;
+    background:linear-gradient(100deg,#fff 0%,var(--cyan) 45%,var(--purple) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.05;
+    opacity:0;animation:fadeUp .8s ease forwards .3s;}
+  .hero .subtitle{font-size:clamp(.9rem,2.5vw,1.3rem);font-weight:600;letter-spacing:4px;
+    text-transform:uppercase;color:var(--cyan);margin-top:1.2rem;
+    opacity:0;animation:fadeUp .8s ease forwards .5s;}
+  .hero .bio{max-width:640px;margin-top:1.5rem;color:var(--muted);font-size:1.05rem;font-weight:400;
+    opacity:0;animation:fadeUp .8s ease forwards .7s;}
+  .hero .btns{margin-top:2.5rem;display:flex;gap:1rem;flex-wrap:wrap;
+    opacity:0;animation:fadeUp .8s ease forwards .9s;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+  .btn{padding:.9rem 2.2rem;border-radius:6px;font-weight:700;font-size:.8rem;letter-spacing:2px;
+    text-transform:uppercase;cursor:pointer;border:1px solid transparent;transition:all .3s;display:inline-block;}
+  .btn-primary{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;
+    box-shadow:0 0 22px rgba(59,130,246,.45);}
+  .btn-primary:hover{transform:translateY(-4px);box-shadow:0 0 40px rgba(124,58,237,.7);}
+  .btn-ghost{border-color:rgba(0,212,255,.35);color:var(--cyan);background:rgba(0,212,255,.04);}
+  .btn-ghost:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 0 22px rgba(0,212,255,.35);}
+
+  .stats{display:flex;gap:3.5rem;margin-top:4rem;flex-wrap:wrap;
+    opacity:0;animation:fadeUp .8s ease forwards 1.1s;}
+  .stats div{display:flex;flex-direction:column;}
+  .stats .num{font-size:2rem;font-weight:900;color:var(--cyan);text-shadow:0 0 18px rgba(0,212,255,.6);}
+  .stats .lbl{font-size:.72rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:.2rem;}
+
+  section{padding:6.5rem 6%;}
+  .section-tag{color:var(--purple);font-size:.78rem;font-weight:700;letter-spacing:5px;
+    text-transform:uppercase;margin-bottom:.6rem;}
+  .section-tag::before{content:"// ";color:var(--cyan);}
+  .section-h{font-size:clamp(1.9rem,5vw,2.9rem);font-weight:900;letter-spacing:1px;color:#fff;
+    margin-bottom:3rem;text-transform:uppercase;}
+  .reveal{opacity:0;transform:translateY(32px);transition:all .85s ease;}
+  .reveal.visible{opacity:1;transform:translateY(0);}
+
+  .panel{background:linear-gradient(145deg,rgba(15,24,48,.95),rgba(10,17,32,.95));
+    border:1px solid var(--border);border-radius:14px;position:relative;overflow:hidden;
+    transition:transform .4s,border-color .4s,box-shadow .4s;}
+  .panel::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--cyan),var(--purple));opacity:0;transition:opacity .4s;}
+  .panel:hover{transform:translateY(-8px);border-color:rgba(0,212,255,.5);
+    box-shadow:0 20px 50px rgba(0,212,255,.12),0 0 0 1px rgba(0,212,255,.08);}
+  .panel:hover::before{opacity:1;}
+
+  /* === FEATURES === */
+  .feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.5rem;}
+  .feat-card{padding:1.9rem;}
+  .feat-icon{width:50px;height:50px;border-radius:10px;background:rgba(0,212,255,.07);
+    border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+    font-size:1.4rem;margin-bottom:1.1rem;}
+  .feat-card h3{font-size:.88rem;color:#fff;margin-bottom:.5rem;letter-spacing:1px;}
+  .feat-card p{font-size:.85rem;color:var(--muted);}
+
+  /* === ARCHITECTURE === */
+  .arch-flow{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:1rem;}
+  .arch-node{padding:1.3rem 1.8rem;text-align:center;min-width:140px;}
+  .arch-node .ai{font-size:1.8rem;margin-bottom:.5rem;}
+  .arch-node h4{font-size:.75rem;color:#fff;letter-spacing:1px;margin-bottom:.2rem;}
+  .arch-node p{font-size:.68rem;color:var(--muted);}
+  .arch-arrow{color:var(--cyan);font-size:1.5rem;text-shadow:0 0 10px var(--cyan);}
+
+  /* === DEMO CHAT === */
+  .demo-wrap{display:grid;grid-template-columns:1fr;gap:0;}
+  .chat-shell{background:#050a12;border-radius:16px;border:1px solid var(--border);overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,212,255,.08);}
+  .chat-titlebar{padding:1rem 1.5rem;background:#020508;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;}
+  .chat-titlebar .dots{display:flex;gap:.5rem;}
+  .chat-titlebar .dots span{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  .chat-titlebar .live-tag{display:flex;align-items:center;gap:.5rem;font-size:.65rem;color:var(--cyan);
+    letter-spacing:2px;}
+  .chat-window{height:480px;overflow-y:auto;padding:1.8rem;display:flex;flex-direction:column;gap:1rem;}
+  .msg{max-width:75%;padding:.9rem 1.2rem;border-radius:14px;font-size:.92rem;line-height:1.5;
+    opacity:0;transform:translateY(10px);transition:all .4s ease;}
+  .msg.show{opacity:1;transform:translateY(0);}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;
+    border-radius:14px 14px 4px 14px;}
+  .msg.bot{align-self:flex-start;background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.18);
+    color:var(--text);border-radius:14px 14px 14px 4px;}
+  .msg.bot .bot-label{font-size:.62rem;color:var(--cyan);letter-spacing:2px;margin-bottom:.4rem;
+    display:flex;align-items:center;gap:.4rem;}
+  .typing-dots{display:inline-flex;gap:4px;align-items:center;padding:.3rem 0;}
+  .typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--cyan);
+    animation:typingBounce 1.2s infinite;}
+  .typing-dots span:nth-child(2){animation-delay:.2s;}
+  .typing-dots span:nth-child(3){animation-delay:.4s;}
+  @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.4;}30%{transform:translateY(-5px);opacity:1;}}
+  .chat-input-row{display:flex;gap:.8rem;padding:1.2rem 1.5rem;border-top:1px solid var(--border);
+    background:#020508;}
+  .chat-input-row input{flex:1;background:rgba(0,212,255,.04);border:1px solid var(--border);
+    border-radius:8px;padding:.8rem 1.1rem;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.92rem;}
+  .chat-input-row input:focus{outline:none;border-color:var(--cyan);}
+  .chat-input-row button{background:linear-gradient(135deg,var(--blue),var(--purple));border:none;
+    border-radius:8px;padding:.8rem 1.6rem;color:#fff;font-family:'Orbitron',sans-serif;font-size:.75rem;
+    font-weight:700;letter-spacing:1px;cursor:pointer;transition:transform .2s;}
+  .chat-input-row button:hover{transform:translateY(-2px);}
+  .voice-row{display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.8rem;
+    background:#020508;border-top:1px solid var(--border);font-size:.68rem;color:var(--muted);letter-spacing:1px;}
+  .voice-bars{display:flex;gap:3px;align-items:center;height:16px;}
+  .voice-bars span{width:3px;background:var(--cyan);border-radius:2px;animation:voicePulse 1s infinite ease-in-out;}
+  .voice-bars span:nth-child(1){height:6px;animation-delay:0s;}
+  .voice-bars span:nth-child(2){height:14px;animation-delay:.15s;}
+  .voice-bars span:nth-child(3){height:9px;animation-delay:.3s;}
+  .voice-bars span:nth-child(4){height:16px;animation-delay:.45s;}
+  .voice-bars span:nth-child(5){height:7px;animation-delay:.6s;}
+  @keyframes voicePulse{0%,100%{transform:scaleY(.4);}50%{transform:scaleY(1);}}
+
+  /* === TECH STACK === */
+  .stack-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;}
+  .stack-card{padding:1.4rem;text-align:center;}
+  .stack-card .si{font-size:1.9rem;margin-bottom:.5rem;}
+  .stack-card h3{font-size:.72rem;margin-bottom:.3rem;letter-spacing:1px;}
+  .stack-card p{font-size:.75rem;color:var(--muted);}
+
+  /* === TERMINAL === */
+  .terminal-panel{margin-top:2rem;overflow:hidden;}
+  .term-bar{background:#020508;padding:1rem 1.5rem;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;}
+  .term-bar .dots{display:flex;gap:.5rem;}
+  .term-bar .dots span{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  #jarvis-terminal{padding:1.5rem 2rem;font-family:'Courier New',monospace;font-size:.82rem;
+    line-height:2;min-height:220px;color:#a8b4c8;}
+
+  .cta-wrap{text-align:center;border-radius:18px;padding:5rem 2rem;position:relative;overflow:hidden;
+    background:linear-gradient(145deg,rgba(15,24,48,.95),rgba(10,17,32,.95));border:1px solid var(--border);}
+  .cta-wrap::before{content:"";position:absolute;top:-40%;left:50%;transform:translateX(-50%);
+    width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(0,212,255,.1),transparent 65%);
+    pointer-events:none;}
+  .cta-wrap .section-tag,.cta-wrap .section-h,.cta-wrap p,.cta-wrap .btns{position:relative;}
+  .cta-wrap p{color:var(--muted);max-width:520px;margin:0 auto 2.5rem;}
+  .cta-wrap .btns{display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;}
+
+  footer{text-align:center;padding:2.5rem;color:var(--muted);font-size:.78rem;letter-spacing:2px;
+    border-top:1px solid var(--border);}
+  footer span{color:var(--cyan);}
+
+  @media(max-width:768px){nav ul{display:none;} .stats{gap:2rem;}}
+  @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div>
+
+<header>
+  <div class="logo">JARVIS<span>_AI</span></div>
+  <nav>
+    <ul>
+      <li><a href="#about">Overview</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#demo">Live Demo</a></li>
+      <li><a href="#stack">Stack</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="status-badge"><span class="dot"></span> SYSTEM ONLINE · v1.0</div>
+  <h1>JARVIS</h1>
+  <div class="subtitle">Personal AI Assistant · Voice-Enabled · Self-Hosted</div>
+  <p class="bio">
+    A custom-built AI assistant running on a Flask web app with a dark-themed chat interface,
+    powered by the Gemini 2.0 Flash API and natural voice output via edge-tts (en-GB-RyanNeural).
+    Built from scratch, deployed locally — fast, private, and fully under my control.
+  </p>
+  <div class="btns">
+    <a href="#demo" class="btn btn-primary">▶ &nbsp;See It In Action</a>
+    <a href="#stack" class="btn btn-ghost">View Tech Stack</a>
+  </div>
+  <div class="stats">
+    <div><span class="num">100%</span><span class="lbl">Self-Hosted</span></div>
+    <div><span class="num">&lt;1s</span><span class="lbl">Response Latency</span></div>
+    <div><span class="num">24/7</span><span class="lbl">Local Availability</span></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <p class="section-tag reveal">System Overview</p>
+  <h2 class="section-h reveal">What Is JARVIS</h2>
+  <div class="panel reveal" style="padding:2.2rem;">
+    <p style="color:var(--muted);font-size:.97rem;margin-bottom:1.2rem;">
+      JARVIS is my personal AI assistant project — a Flask-powered web application running at
+      <code style="color:var(--cyan);">localhost:5000</code> with a dark, futuristic chat interface.
+      It connects to Google's Gemini 2.0 Flash model for fast, intelligent conversation, and replies
+      out loud using <code style="color:var(--cyan);">edge-tts</code> with the en-GB-RyanNeural voice —
+      giving it a calm, professional British tone.
+    </p>
+    <p style="color:var(--muted);font-size:.97rem;">
+      The goal was simple: build a real, working assistant I actually use day to day — not a toy demo.
+      It runs entirely on my own machine, so there's no cloud lock-in for the interface layer, and I
+      control exactly how it behaves.
+    </p>
+  </div>
+</section>
+
+<!-- ARCHITECTURE FLOW -->
+<section>
+  <p class="section-tag reveal">System Architecture</p>
+  <h2 class="section-h reveal">How It Works</h2>
+  <div class="panel reveal" style="padding:2.5rem;">
+    <div class="arch-flow">
+      <div class="panel arch-node"><div class="ai">🌐</div><h4>BROWSER UI</h4><p>Dark chat interface</p></div>
+      <div class="arch-arrow">→</div>
+      <div class="panel arch-node"><div class="ai">⚙️</div><h4>FLASK SERVER</h4><p>localhost:5000</p></div>
+      <div class="arch-arrow">→</div>
+      <div class="panel arch-node"><div class="ai">🧠</div><h4>GEMINI 2.0 FLASH</h4><p>LLM reasoning</p></div>
+      <div class="arch-arrow">→</div>
+      <div class="panel arch-node"><div class="ai">🔊</div><h4>EDGE-TTS</h4><p>en-GB-RyanNeural voice</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <p class="section-tag reveal">Capabilities</p>
+  <h2 class="section-h reveal">Features</h2>
+  <div class="feat-grid">
+    <div class="panel feat-card reveal">
+      <div class="feat-icon">💬</div>
+      <h3>Dark Chat UI</h3>
+      <p>Clean, distraction-free dark-themed interface built for fast back-and-forth conversation.</p>
+    </div>
+    <div class="panel feat-card reveal">
+      <div class="feat-icon">🧠</div>
+      <h3>Gemini 2.0 Flash</h3>
+      <p>Powered by Google's fast, capable LLM for quick and relevant responses.</p>
+    </div>
+    <div class="panel feat-card reveal">
+      <div class="feat-icon">🔊</div>
+      <h3>Natural Voice Output</h3>
+      <p>Speaks replies aloud using edge-tts with the calm en-GB-RyanNeural voice.</p>
+    </div>
+    <div class="panel feat-card reveal">
+      <div class="feat-icon">🏠</div>
+      <h3>Self-Hosted</h3>
+      <p>Runs entirely on localhost — no third-party hosting for the app layer.</p>
+    </div>
+    <div class="panel feat-card reveal">
+      <div class="feat-icon">⚡</div>
+      <h3>Fast Flask Backend</h3>
+      <p>Lightweight Python/Flask server handling requests with minimal overhead.</p>
+    </div>
+    <div class="panel feat-card reveal">
+      <div class="feat-icon">🔐</div>
+      <h3>Private by Design</h3>
+      <p>Conversations stay local — no third-party chat storage involved.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE DEMO -->
+<section id="demo">
+  <p class="section-tag reveal">Interactive Preview</p>
+  <h2 class="section-h reveal">Live Demo</h2>
+  <p style="color:var(--muted);font-size:.9rem;margin-bottom:2rem;max-width:600px;">
+    This is a simulated walkthrough of a real JARVIS conversation — type your own message below and press send to see it respond.
+  </p>
+  <div class="demo-wrap reveal">
+    <div class="chat-shell">
+      <div class="chat-titlebar">
+        <div class="dots">
+          <span style="background:#ff5f57;"></span><span style="background:#febc2e;"></span><span style="background:#28c840;"></span>
+        </div>
+        <span style="font-size:.65rem;color:var(--muted);letter-spacing:2px;">JARVIS — localhost:5000</span>
+        <div class="live-tag"><span class="dot" style="width:7px;height:7px;"></span> LIVE</div>
+      </div>
+      <div id="chat-window" class="chat-window"></div>
+      <div class="voice-row">
+        <div class="voice-bars"><span></span><span></span><span></span><span></span><span></span></div>
+        <span>VOICE OUTPUT: en-GB-RyanNeural</span>
+      </div>
+      <div class="chat-input-row">
+        <input id="chat-input" type="text" placeholder="Type a message to JARVIS..." />
+        <button onclick="sendDemoMessage()">SEND</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section id="stack">
+  <p class="section-tag reveal">Under The Hood</p>
+  <h2 class="section-h reveal">Tech Stack</h2>
+  <div class="stack-grid">
+    <div class="panel stack-card reveal"><div class="si">🐍</div><h3 style="color:#ffd700;">PYTHON</h3><p>Core language</p></div>
+    <div class="panel stack-card reveal"><div class="si">⚙️</div><h3 style="color:#22c55e;">FLASK</h3><p>Web backend</p></div>
+    <div class="panel stack-card reveal"><div class="si">🧠</div><h3 style="color:var(--blue);">GEMINI 2.0 FLASH</h3><p>LLM API</p></div>
+    <div class="panel stack-card reveal"><div class="si">🔊</div><h3 style="color:var(--purple);">EDGE-TTS</h3><p>Voice synthesis</p></div>
+    <div class="panel stack-card reveal"><div class="si">🎨</div><h3 style="color:var(--cyan);">HTML/CSS/JS</h3><p>Frontend UI</p></div>
+    <div class="panel stack-card reveal"><div class="si">🐧</div><h3 style="color:#fff;">LINUX</h3><p>Host environment</p></div>
+  </div>
+
+  <!-- TERMINAL -->
+  <div class="panel terminal-panel reveal">
+    <div class="term-bar">
+      <div class="dots"><span style="background:#ff5f57;"></span><span style="background:#febc2e;"></span><span style="background:#28c840;"></span></div>
+      <span style="font-size:.65rem;color:var(--muted);letter-spacing:2px;">TERMINAL — ian@supergirl:~/jarvis</span>
+      <span style="width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;display:inline-block;animation:blink 1.5s infinite;"></span>
+    </div>
+    <div id="jarvis-terminal"></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="cta-wrap reveal">
+    <p class="section-tag">Get In Touch</p>
+    <h2 class="section-h">Curious About JARVIS?</h2>
+    <p>Want to see the code, ask how it works, or talk about building something similar? Reach out.</p>
+    <div class="btns">
+      <a href="mailto:iankamunge08@gmail.com" class="btn btn-primary">▶ &nbsp;Email Me</a>
+      <a href="https://github.com/1ano245" target="_blank" class="btn btn-ghost">GitHub</a>
+      <a href="https://1ano245.github.io/ian-portfolio" class="btn btn-ghost">Back to Portfolio</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  © 2026 &nbsp;<span>JARVIS AI</span>&nbsp; · built by Ian Muya Kamunge · SUPERGIRL_08
+</footer>
+
+<script>
+// reveal on scroll
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:.12});
+reveals.forEach(el=>obs.observe(el));
+
+// ===== particle bg =====
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W,H,particles=[],mouse={x:-999,y:-999};
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+const COUNT=Math.min(90,Math.floor(window.innerWidth/14));
+for(let i=0;i<COUNT;i++){particles.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
+  vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:Math.random()*1.6+.5,pulse:Math.random()*Math.PI*2});}
+const prefersReduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){
+    const a=particles[i],b=particles[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<130){ctx.strokeStyle=`rgba(0,212,255,${0.14*(1-d/130)})`;ctx.lineWidth=.8;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}}
+  particles.forEach(p=>{
+    const dx=p.x-mouse.x,dy=p.y-mouse.y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<160){ctx.strokeStyle=`rgba(124,58,237,${0.22*(1-d/160)})`;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mouse.x,mouse.y);ctx.stroke();}});
+  particles.forEach(p=>{
+    p.pulse+=.03;const glow=0.5+0.5*Math.sin(p.pulse);
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,212,255,${0.4+0.4*glow})`;ctx.shadowColor='rgba(0,212,255,1)';ctx.shadowBlur=8*glow;ctx.fill();
+    if(!prefersReduced){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}});
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ===== Terminal animation =====
+const termLines = [
+  {t:300, c:'cyan',  tx:'ian@supergirl:~/jarvis$ python app.py'},
+  {t:900, c:'green', tx:'✔  Flask server starting...'},
+  {t:1300,c:'green', tx:'✔  Running on http://localhost:5000'},
+  {t:1700,c:'muted', tx:'✔  Gemini 2.0 Flash API connected'},
+  {t:2100,c:'muted', tx:'✔  edge-tts engine loaded (en-GB-RyanNeural)'},
+  {t:2700,c:'cyan',  tx:'ian@supergirl:~/jarvis$ # JARVIS is now listening...'},
+  {t:3300,c:'yellow',tx:'[INFO] User message received: "Hey JARVIS"'},
+  {t:4000,c:'green', tx:'[INFO] Gemini response generated in 412ms'},
+  {t:4600,c:'green', tx:'[INFO] Speaking response via edge-tts...'},
+  {t:5300,c:'cyan',  tx:'ian@supergirl:~/jarvis$ █'},
+];
+const colorMap={cyan:'#00d4ff',green:'#22c55e',yellow:'#ffd700',muted:'#7a8aa6',white:'#e6f1ff'};
+const termEl=document.getElementById('jarvis-terminal');
+function runTerminal(){
+  termEl.innerHTML='';
+  termLines.forEach(l=>{
+    setTimeout(()=>{
+      const d=document.createElement('div');
+      d.style.color=colorMap[l.c]||'#a8b4c8';d.textContent=l.tx;
+      d.style.opacity='0';d.style.transform='translateY(5px)';d.style.transition='all .3s ease';
+      termEl.appendChild(d);termEl.scrollTop=termEl.scrollHeight;
+      setTimeout(()=>{d.style.opacity='1';d.style.transform='translateY(0)';},50);
+    },l.t);
+  });
+}
+const termObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){runTerminal();termObs.disconnect();} });
+},{threshold:.3});
+termObs.observe(termEl);
+
+// ===== Demo chat =====
+const chatWindow=document.getElementById('chat-window');
+const chatInput=document.getElementById('chat-input');
+
+function addMessage(text,sender){
+  const wrap=document.createElement('div');
+  wrap.className='msg '+sender;
+  if(sender==='bot'){
+    wrap.innerHTML='<div class="bot-label">⚡ JARVIS</div>'+text;
+  } else {
+    wrap.textContent=text;
+  }
+  chatWindow.appendChild(wrap);
+  chatWindow.scrollTop=chatWindow.scrollHeight;
+  setTimeout(()=>wrap.classList.add('show'),30);
+  return wrap;
+}
+
+function addTyping(){
+  const wrap=document.createElement('div');
+  wrap.className='msg bot';
+  wrap.innerHTML='<div class="bot-label">⚡ JARVIS</div><div class="typing-dots"><span></span><span></span><span></span></div>';
+  chatWindow.appendChild(wrap);
+  chatWindow.scrollTop=chatWindow.scrollHeight;
+  setTimeout(()=>wrap.classList.add('show'),30);
+  return wrap;
+}
+
+const cannedResponses=[
+  "Good evening, sir. Systems are operating at optimal efficiency.",
+  "Right away. I'll get that sorted for you now.",
+  "Processing your request through Gemini 2.0 Flash... done.",
+  "Of course. Anything else you'd like me to handle?",
+  "Noted. I've logged that for you.",
+  "All systems green. Standing by for your next instruction.",
+];
+
+function botReply(){
+  const typingEl=addTyping();
+  setTimeout(()=>{
+    typingEl.remove();
+    const reply=cannedResponses[Math.floor(Math.random()*cannedResponses.length)];
+    addMessage(reply,'bot');
+  },1100+Math.random()*700);
+}
+
+function sendDemoMessage(){
+  const val=chatInput.value.trim();
+  if(!val) return;
+  addMessage(val,'user');
+  chatInput.value='';
+  botReply();
+}
+chatInput.addEventListener('keydown',e=>{ if(e.key==='Enter') sendDemoMessage(); });
+
+// initial scripted conversation
+const intro=[
+  {d:400, s:'user', t:'Hey JARVIS, what can you do?'},
+  {d:1600,s:'bot',  t:'Good evening, sir. I can chat, answer questions, and respond by voice using en-GB-RyanNeural. I run entirely on your local machine.'},
+  {d:3600,s:'user', t:'Can you remember our conversations?'},
+  {d:4800,s:'bot',  t:'Within this session, yes. Everything stays local — no cloud storage for our chats.'},
+];
+intro.forEach(m=>{
+  setTimeout(()=>{ addMessage(m.t,m.s); },m.d);
+});
+</script>
+
+</body>
+</html>
